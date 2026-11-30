@@ -59,6 +59,7 @@ public:
 	bool         getVoiceEnabled() const;
 	std::string  getVoiceLanguage() const;
 	std::string  getVoiceDirectory() const;
+	bool         getVoiceAnnounceStatic() const;
 
 	// The APRS section
 	bool         getAPRSEnabled() const;
@@ -127,6 +128,7 @@ private:
 	bool         m_voiceEnabled;
 	std::string  m_voiceLanguage;
 	std::string  m_voiceDirectory;
+	bool         m_voiceAnnounceStatic;
 
 	unsigned int m_logDisplayLevel;
 	unsigned int m_logMQTTLevel;

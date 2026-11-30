@@ -410,6 +410,8 @@ int CNXDNGateway::run()
 				dstTG |= (buffer[11U] << 0) & 0x00FFU;
 
 				if (dstTG != m_currentTG.m_id) {
+					bool wasDynamic = m_currentTG.isUsed() && !m_currentIsStatic;
+
 					if (m_currentTG.isUsed()) {
 						std::string callsign = lookup->find(srcId);
 
@@ -468,7 +470,9 @@ int CNXDNGateway::run()
 						m_hangTimer.stop();
 					}
 
-					if (m_voice != nullptr) {
+					// Static talkgroups are always linked: announced only when
+					// AnnounceStatic is on or a dynamic talkgroup is involved
+					if (m_voice != nullptr && (m_conf.getVoiceAnnounceStatic() || wasDynamic || !m_currentIsStatic)) {
 						if (m_currentTG.isEmpty())
 							m_voice->unlinked();
 						else
@@ -668,6 +672,8 @@ void CNXDNGateway::writeCommand(const std::string& command)
 			tg = (unsigned short)std::stoi(command.substr(10));
 
 		if (tg != m_currentTG.m_id) {
+			bool wasDynamic = m_currentTG.isUsed() && !m_currentIsStatic;
+
 			if (m_currentTG.isUsed()) {
 				LogMessage("Unlinked from reflector %u by remote command", m_currentTG.m_id);
 				writeJSONUnlinked("remote");
@@ -723,7 +729,9 @@ void CNXDNGateway::writeCommand(const std::string& command)
 				m_hangTimer.stop();
 			}
 
-			if (m_voice != nullptr) {
+			// Static talkgroups are always linked: announced only when
+			// AnnounceStatic is on or a dynamic talkgroup is involved
+			if (m_voice != nullptr && (m_conf.getVoiceAnnounceStatic() || wasDynamic || !m_currentIsStatic)) {
 				if (m_currentTG.isEmpty())
 					m_voice->unlinked();
 				else
