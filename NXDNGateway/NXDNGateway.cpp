@@ -528,7 +528,13 @@ int CNXDNGateway::run()
 		unsigned int ms = stopWatch.elapsed();
 		stopWatch.start();
 
-		m_reflectors->clock(ms);
+		if (m_reflectors->clock(ms)) {
+			for (auto& it : m_staticTGs) {
+				CNXDNReflector* refl = m_reflectors->find(it.m_id);
+				if (refl != nullptr)
+					it = *refl;
+			}
+		}
 
 		localNetwork->clock(ms);
 
