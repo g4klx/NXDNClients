@@ -1,5 +1,5 @@
 /*
-*   Copyright (C) 2018,2020,2025 by Jonathan Naylor G4KLX
+*   Copyright (C) 2018,2020,2025,2026 by Jonathan Naylor G4KLX
 *
 *   This program is free software; you can redistribute it and/or modify
 *   it under the terms of the GNU General Public License as published by
@@ -40,7 +40,7 @@ m_suffix(suffix)
 	assert(!callsign.empty());
 	assert(writer != nullptr);
 
-	m_data = new unsigned char[NXDN_DATA_MAX_LENGTH];
+	m_data = new unsigned char[NXDN_DATA_MAX_LENGTH + 1U];
 
 	reset();
 }
@@ -59,6 +59,10 @@ void CGPSHandler::processHeader(const std::string& source)
 void CGPSHandler::processData(const unsigned char* data)
 {
 	assert(data != nullptr);
+
+	// Drop blocks beyond the largest report the buffer holds
+	if ((m_length + NXDN_DATA_LENGTH) > NXDN_DATA_MAX_LENGTH)
+		return;
 
 	::memcpy(m_data + m_length, data + 1U, NXDN_DATA_LENGTH);
 	m_length += NXDN_DATA_LENGTH;
@@ -80,7 +84,7 @@ void CGPSHandler::processEnd()
 
 void CGPSHandler::reset()
 {
-	::memset(m_data, 0x00U, NXDN_DATA_MAX_LENGTH);
+	::memset(m_data, 0x00U, NXDN_DATA_MAX_LENGTH + 1U);
 	m_length = 0U;
 	m_source.clear();
 }
@@ -136,16 +140,21 @@ bool CGPSHandler::processIcom()
 	}
 
 	char output[300U];
+	int n;
 	if (pRMC[7U] != nullptr && pRMC[8U] != nullptr && ::strlen(pRMC[7U]) > 0U && ::strlen(pRMC[8U]) > 0U) {
 		int bearing = ::atoi(pRMC[8U]);
 		int speed   = ::atoi(pRMC[7U]);
 
-		::sprintf(output, "%s>APDPRS,NXDN*,qAR,%s:!%07.2lf%s/%08.2lf%sr%03d/%03d Icom IDAS via MMDVM\r\n",
+		n = ::snprintf(output, sizeof(output), "%s>APDPRS,NXDN*,qAR,%s:!%07.2lf%s/%08.2lf%sr%03d/%03d Icom IDAS via MMDVM\r\n",
 			source.c_str(), m_callsign.c_str(), latitude, pRMC[4U], longitude, pRMC[6U], bearing, speed);
 	} else {
-		::sprintf(output, "%s>APDPRS,NXDN*,qAR,%s:!%07.2lf%s/%08.2lf%sr Icom IDAS via MMDVM\r\n",
+		n = ::snprintf(output, sizeof(output), "%s>APDPRS,NXDN*,qAR,%s:!%07.2lf%s/%08.2lf%sr Icom IDAS via MMDVM\r\n",
 			source.c_str(), m_callsign.c_str(), latitude, pRMC[4U], longitude, pRMC[6U]);
 	}
+
+	// Out-of-range values do not fit: report nothing rather than a truncated line
+	if ((n < 0) || (n >= int(sizeof(output))))
+		return true;
 
 	m_writer->write(output);
 

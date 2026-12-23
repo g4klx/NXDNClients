@@ -1,5 +1,5 @@
 /*
- *   Copyright (C) 2009-2014,2016,2018,2020,2025 by Jonathan Naylor G4KLX
+ *   Copyright (C) 2009-2014,2016,2018,2020,2025,2026 by Jonathan Naylor G4KLX
  *
  *   This program is free software; you can redistribute it and/or modify
  *   it under the terms of the GNU General Public License as published by
@@ -563,7 +563,7 @@ unsigned int CKenwoodNetwork::readRTP(unsigned char* data)
 	sockaddr_storage addr;
 	unsigned int addrLen;
 	int length = m_rtpSocket.read(buffer, BUFFER_LENGTH, addr, addrLen);
-	if (length <= 0)
+	if (length < 12)
 		return 0U;
 
 	// Check if the data is for us
@@ -589,7 +589,7 @@ unsigned int CKenwoodNetwork::readRTCP(unsigned char* data)
 	sockaddr_storage addr;
 	unsigned int addrLen;
 	int length = m_rtcpSocket.read(buffer, BUFFER_LENGTH, addr, addrLen);
-	if (length <= 0)
+	if (length < 12)
 		return 0U;
 
 	// Check if the data is for us
